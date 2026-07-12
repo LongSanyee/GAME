@@ -14,7 +14,6 @@ import { ParticleRouter } from "../vfx/ParticleRouter.js";
 import { BottomStatsPanel } from "../ui/BottomStatsPanel.js";
 import { TrailRenderer } from "../vfx/TrailRenderer.js";
 import { CameraShakeController } from "../ui/CameraShakeController.js";
-import { SoundSystem } from "../systems/SoundSystem.js";
 
 export class GameSimulationManager {
   constructor(canvas) {
@@ -46,7 +45,6 @@ export class GameSimulationManager {
     this.uiSystem = new BottomStatsPanel();
     this.trailRenderer = new TrailRenderer();
     this.cameraShake = new CameraShakeController(this.world);
-    this.soundSystem = new SoundSystem(this.world);
 
     this.setupControls();
     this.spawnOrbs();
