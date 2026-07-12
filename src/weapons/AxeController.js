@@ -12,6 +12,8 @@ export class AxeController extends BaseWeaponController {
     this.remainingBounces = config.maxBounces;
     this.flightTimer = 0;
     this.returnTimer = 0;
+    this.orbitAngle = 0;
+    this.spinAngle = 0;
   }
 
   transition(world, owner, to) {
@@ -72,6 +74,9 @@ export class AxeController extends BaseWeaponController {
   }
 
   update(dt, world, owner, enemy) {
+    this.orbitAngle += dt * 2.8 * owner.statBlock.spinSpeed;
+    this.spinAngle += dt * 10;
+
     if (this.state === "READY") {
       this.throw(world, owner, enemy);
       return;
@@ -118,6 +123,60 @@ export class AxeController extends BaseWeaponController {
         this.transition(world, owner, "READY");
       }
     }
+  }
+
+  render(ctx, owner, world, layer) {
+    if (this.state === "THROWN_OUTBOUND" || this.state === "BOUNCING" || this.state === "RETURNING") return;
+    const y = Math.sin(this.orbitAngle);
+    const targetLayer = y < 0 ? "behind" : "front";
+    if (layer !== "all" && layer !== targetLayer) return;
+
+    const center = {
+      x: owner.position.x + Math.cos(this.orbitAngle) * 44,
+      y: owner.position.y + Math.sin(this.orbitAngle) * 44,
+    };
+
+    this.drawAxe(ctx, center, this.spinAngle, 0.86);
+  }
+
+  drawAxe(ctx, center, angle = 0, alpha = 1) {
+    const dir = { x: Math.cos(angle), y: Math.sin(angle) };
+    const side = { x: -dir.y, y: dir.x };
+
+    const handleStart = { x: center.x - dir.x * 14, y: center.y - dir.y * 14 };
+    const handleEnd = { x: center.x + dir.x * 14, y: center.y + dir.y * 14 };
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "#7f6751";
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(handleStart.x, handleStart.y);
+    ctx.lineTo(handleEnd.x, handleEnd.y);
+    ctx.stroke();
+
+    const headBase = { x: handleEnd.x + dir.x * 3, y: handleEnd.y + dir.y * 3 };
+    const headOuter = { x: headBase.x + dir.x * 13, y: headBase.y + dir.y * 13 };
+    const headTop = { x: headBase.x + side.x * 11, y: headBase.y + side.y * 11 };
+    const headBottom = { x: headBase.x - side.x * 11, y: headBase.y - side.y * 11 };
+
+    ctx.fillStyle = "#d7d9de";
+    ctx.beginPath();
+    ctx.moveTo(headBase.x, headBase.y);
+    ctx.lineTo(headTop.x, headTop.y);
+    ctx.lineTo(headOuter.x, headOuter.y);
+    ctx.lineTo(headBottom.x, headBottom.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#a6abb4";
+    ctx.beginPath();
+    ctx.moveTo(headBase.x, headBase.y);
+    ctx.lineTo(headOuter.x, headOuter.y);
+    ctx.lineTo(headBase.x + dir.x * 5 - side.x * 3, headBase.y + dir.y * 5 - side.y * 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   onWallBounce(world, owner, bouncePoint) {

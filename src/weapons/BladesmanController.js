@@ -33,9 +33,12 @@ export class BladesmanController extends BaseWeaponController {
     });
   }
 
-  render(ctx, owner) {
+  render(ctx, owner, world, layer) {
+    const y = Math.sin(this.angle);
+    const targetLayer = y < 0 ? "behind" : "front";
+    if (layer !== "all" && layer !== targetLayer) return;
+
     ctx.save();
-    ctx.fillStyle = "rgba(127,255,212,0.16)";
     const r = this.config.orbitRadius;
     for (let i = 0; i < this.angleTrail.length; i++) {
       const a = this.angleTrail[i];
@@ -49,9 +52,51 @@ export class BladesmanController extends BaseWeaponController {
     }
     const swordX = owner.position.x + Math.cos(this.angle) * r;
     const swordY = owner.position.y + Math.sin(this.angle) * r;
-    ctx.fillStyle = "#9bf7d9";
+
+    const forward = { x: Math.cos(this.angle), y: Math.sin(this.angle) };
+    const side = { x: -forward.y, y: forward.x };
+    const bladeLen = this.config.hitRadius * 2.3;
+    const handleLen = this.config.hitRadius * 1.05;
+    const bladeWidth = this.config.hitRadius * 0.58;
+
+    const hiltCenter = { x: swordX - forward.x * handleLen * 0.3, y: swordY - forward.y * handleLen * 0.3 };
+    const tip = { x: swordX + forward.x * bladeLen, y: swordY + forward.y * bladeLen };
+    const baseLeft = { x: swordX + side.x * bladeWidth, y: swordY + side.y * bladeWidth };
+    const baseRight = { x: swordX - side.x * bladeWidth, y: swordY - side.y * bladeWidth };
+
+    ctx.fillStyle = "#d8fff0";
     ctx.beginPath();
-    ctx.arc(swordX, swordY, this.config.hitRadius, 0, Math.PI * 2);
+    ctx.moveTo(baseLeft.x, baseLeft.y);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.lineTo(baseRight.x, baseRight.y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(120,255,220,0.8)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(swordX, swordY);
+    ctx.lineTo(tip.x, tip.y);
+    ctx.stroke();
+
+    const guardHalf = this.config.hitRadius * 0.9;
+    ctx.strokeStyle = "#79e8c7";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(hiltCenter.x + side.x * guardHalf, hiltCenter.y + side.y * guardHalf);
+    ctx.lineTo(hiltCenter.x - side.x * guardHalf, hiltCenter.y - side.y * guardHalf);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#5fbca2";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hiltCenter.x, hiltCenter.y);
+    ctx.lineTo(hiltCenter.x - forward.x * handleLen, hiltCenter.y - forward.y * handleLen);
+    ctx.stroke();
+
+    ctx.fillStyle = "#a6f7dd";
+    ctx.beginPath();
+    ctx.arc(swordX, swordY, this.config.hitRadius * 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
