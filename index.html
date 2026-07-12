@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2D Physics Autobattler</title>
+    <style>
+      body {
+        margin: 0;
+        background: #080b12;
+        color: #dbe7ff;
+        font-family: Inter, Segoe UI, Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+      }
+      #gameCanvas {
+        border: 1px solid #24324f;
+        box-shadow: 0 0 40px rgba(88, 130, 255, 0.25);
+        background: radial-gradient(circle at center, #0f1628 0%, #060a12 70%);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="gameCanvas" width="980" height="760"></canvas>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
