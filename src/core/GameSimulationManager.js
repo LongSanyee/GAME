@@ -14,6 +14,7 @@ import { ParticleRouter } from "../vfx/ParticleRouter.js";
 import { BottomStatsPanel } from "../ui/BottomStatsPanel.js";
 import { TrailRenderer } from "../vfx/TrailRenderer.js";
 import { CameraShakeController } from "../ui/CameraShakeController.js";
+import { SoundSystem } from "../systems/SoundSystem.js";
 
 export class GameSimulationManager {
   constructor(canvas) {
@@ -45,11 +46,41 @@ export class GameSimulationManager {
     this.uiSystem = new BottomStatsPanel();
     this.trailRenderer = new TrailRenderer();
     this.cameraShake = new CameraShakeController(this.world);
+    this.soundSystem = new SoundSystem(this.world);
 
+    this.setupControls();
     this.spawnOrbs();
     this.match.start();
 
     this.loop = new FixedStepLoop((dt) => this.step(dt), () => this.render());
+  }
+
+  setupControls() {
+    const rotateA = document.getElementById("weapon-rotate-a");
+    const rotateB = document.getElementById("weapon-rotate-b");
+    const reset = document.getElementById("reset-fight");
+
+    rotateA?.addEventListener("click", () => this.rotateOrbWeapon(0));
+    rotateB?.addEventListener("click", () => this.rotateOrbWeapon(1));
+    reset?.addEventListener("click", () => this.resetFight());
+  }
+
+  rotateOrbWeapon(index) {
+    const orb = this.world.orbs[index];
+    if (!orb?.weaponLoadout?.controllers?.length) return;
+    const [first, ...rest] = orb.weaponLoadout.controllers;
+    orb.weaponLoadout.controllers = [...rest, first];
+  }
+
+  resetFight() {
+    this.world.projectiles = [];
+    this.world.hitboxes = [];
+    this.world.time = 0;
+    this.world.tick = 0;
+    this.world.idCounter = 0;
+    this.world.cameraShake = { time: 0, intensity: 0, offsetX: 0, offsetY: 0 };
+    this.spawnOrbs();
+    this.match.start();
   }
 
   spawnOrbs() {
@@ -61,7 +92,8 @@ export class GameSimulationManager {
     ];
 
     this.world.orbs = classLoadouts.map((loadout, i) => {
-      const weapons = loadout.weapons.map((type) => this.weaponSystem.createController(type));
+      const baseWeapons = ["bladesman", "axe", "stasis"];
+      const weapons = baseWeapons.map((type) => this.weaponSystem.createController(type));
       const orb = new OrbEntity({
         id: `orb-${i + 1}`,
         name: loadout.name,

@@ -20,9 +20,50 @@
         box-shadow: 0 0 40px rgba(88, 130, 255, 0.25);
         background: radial-gradient(circle at center, #0f1628 0%, #060a12 70%);
       }
+      .game-controls {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(6, 12, 24, 0.72);
+        border: 1px solid rgba(110, 160, 255, 0.35);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      .game-btn {
+        border: 1px solid rgba(126, 173, 255, 0.55);
+        background: linear-gradient(180deg, rgba(41, 69, 120, 0.7), rgba(18, 30, 56, 0.82));
+        color: #d9eaff;
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 0.2px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: transform 120ms ease, filter 120ms ease, border-color 120ms ease;
+      }
+      .game-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.08);
+        border-color: rgba(154, 200, 255, 0.9);
+      }
+      .game-btn:active {
+        transform: translateY(0);
+        filter: brightness(0.96);
+      }
     </style>
   </head>
   <body>
+    <div class="game-controls">
+      <button class="game-btn" id="weapon-rotate-a">Rotate Vanguard Weapon</button>
+      <button class="game-btn" id="weapon-rotate-b">Rotate Hexcore Weapon</button>
+      <button class="game-btn" id="reset-fight">Reset Fight</button>
+    </div>
+
     <canvas id="gameCanvas" width="980" height="760"></canvas>
     <script type="module" src="./src/main.js"></script>
   </body>
