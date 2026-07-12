@@ -14,6 +14,7 @@ import { ParticleRouter } from "../vfx/ParticleRouter.js";
 import { BottomStatsPanel } from "../ui/BottomStatsPanel.js";
 import { TrailRenderer } from "../vfx/TrailRenderer.js";
 import { CameraShakeController } from "../ui/CameraShakeController.js";
+import { SoundSystem } from "../systems/SoundSystem.js";
 
 export class GameSimulationManager {
   constructor(canvas) {
@@ -45,6 +46,7 @@ export class GameSimulationManager {
     this.uiSystem = new BottomStatsPanel();
     this.trailRenderer = new TrailRenderer();
     this.cameraShake = new CameraShakeController(this.world);
+    this.soundSystem = new SoundSystem(this.world);
 
     this.setupControls();
     this.spawnOrbs();
@@ -90,8 +92,7 @@ export class GameSimulationManager {
     ];
 
     this.world.orbs = classLoadouts.map((loadout, i) => {
-      const baseWeapons = ["bladesman", "axe", "stasis"];
-      const weapons = baseWeapons.map((type) => this.weaponSystem.createController(type));
+      const weapons = loadout.weapons.map((type) => this.weaponSystem.createController(type));
       const orb = new OrbEntity({
         id: `orb-${i + 1}`,
         name: loadout.name,
@@ -135,9 +136,10 @@ export class GameSimulationManager {
     this.renderArena();
     this.trailRenderer.renderOrbTrails(ctx, world);
     this.trailRenderer.renderProjectileTrails(ctx, world);
-    this.weaponSystem.render(ctx, world);
-    this.renderProjectiles();
+    this.weaponSystem.render(ctx, world, "behind");
     this.renderOrbs();
+    this.weaponSystem.render(ctx, world, "front");
+    this.renderProjectiles();
     this.vfxSystem.render(ctx, world);
 
     if (this.match.state === "ENDED") {
@@ -179,16 +181,63 @@ export class GameSimulationManager {
   renderProjectiles() {
     const { ctx, world } = this;
     for (const p of world.projectiles) {
+      const angle = Math.atan2(p.velocity.y, p.velocity.x);
+      const dir = { x: Math.cos(angle), y: Math.sin(angle) };
+      const side = { x: -dir.y, y: dir.x };
       if (p.weaponType === "axe") {
-        ctx.fillStyle = "#c4c4c4";
+        const handleStart = { x: p.position.x - dir.x * 12, y: p.position.y - dir.y * 12 };
+        const handleEnd = { x: p.position.x + dir.x * 12, y: p.position.y + dir.y * 12 };
+        ctx.strokeStyle = "#7f6751";
+        ctx.lineWidth = 3.6;
+        ctx.beginPath();
+        ctx.moveTo(handleStart.x, handleStart.y);
+        ctx.lineTo(handleEnd.x, handleEnd.y);
+        ctx.stroke();
+
+        const headBase = { x: handleEnd.x + dir.x * 2, y: handleEnd.y + dir.y * 2 };
+        const headOuter = { x: headBase.x + dir.x * 13, y: headBase.y + dir.y * 13 };
+        const headTop = { x: headBase.x + side.x * 11, y: headBase.y + side.y * 11 };
+        const headBottom = { x: headBase.x - side.x * 11, y: headBase.y - side.y * 11 };
+        ctx.fillStyle = "#cfd2d9";
+        ctx.beginPath();
+        ctx.moveTo(headBase.x, headBase.y);
+        ctx.lineTo(headTop.x, headTop.y);
+        ctx.lineTo(headOuter.x, headOuter.y);
+        ctx.lineTo(headBottom.x, headBottom.y);
+        ctx.closePath();
+        ctx.fill();
       } else if (p.weaponType === "stasis") {
         ctx.fillStyle = "#ff66e0";
+        ctx.beginPath();
+        ctx.arc(p.position.x, p.position.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.weaponType === "bow") {
+        const tail = { x: p.position.x - dir.x * 11, y: p.position.y - dir.y * 11 };
+        const left = { x: p.position.x + side.x * 2.2, y: p.position.y + side.y * 2.2 };
+        const right = { x: p.position.x - side.x * 2.2, y: p.position.y - side.y * 2.2 };
+        const head = { x: p.position.x + dir.x * 11, y: p.position.y + dir.y * 11 };
+
+        ctx.fillStyle = p.meta.arrowColor ?? "#ffdca8";
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(left.x, left.y);
+        ctx.lineTo(head.x, head.y);
+        ctx.lineTo(right.x, right.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffeecf";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(head.x, head.y);
+        ctx.stroke();
       } else {
         ctx.fillStyle = "#4caeff";
+        ctx.beginPath();
+        ctx.arc(p.position.x, p.position.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.beginPath();
-      ctx.arc(p.position.x, p.position.y, p.radius, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
 
